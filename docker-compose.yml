@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    container_name: iot-db
+    restart: always
+    environment:
+      - TZ=${TZ}
+      - POSTGRES_DB=iot_db
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+    ports:
+      - "5432:5432"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: iot-rabbitmq
+    restart: always
+    environment:
+      - TZ=${TZ}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  ingestion-service:
+    build: ./ingestion-service
+    container_name: ingestion-service
+    depends_on:
+      - rabbitmq
+    environment:
+      - TZ=${TZ}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+    ports:
+      - "8080:8080"
+
+  processor-service:
+    build: ./processor-service
+    container_name: processor-service
+    depends_on:
+      - db
+      - rabbitmq
+    environment:
+      - TZ=${TZ}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/iot_db
+      - SPRING_RABBITMQ_HOST=rabbitmq
+
+  bot-service:
+    build: ./bot-service
+    container_name: bot-service
+    depends_on:
+      - db
+      - rabbitmq
+      - ingestion-service
+      - processor-service
+    environment:
+      - TZ=${TZ}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/iot_db
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - BOT_TOKEN=${BOT_TOKEN}
+      - BOT_NAME=${BOT_NAME}
+      - BOT_ADMIN_ID=${BOT_ADMIN_ID}
+    ports:
+      - "8082:8082"

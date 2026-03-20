@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package com.iot.common.proto;
+
+option java_package = "com.iot.common.proto";
+option java_outer_classname = "SensorDataProto";
+
+message SensorData {
+  string sensorId = 1;
+  double temperature = 2;
+  double humidity = 3;
+  int64 timestamp = 4;
+}

@@ -38,7 +38,7 @@ public class MonitoringBot extends TelegramLongPollingBot {
     private boolean isWaitingForUsername = false;
     private boolean isGenerating = false;
 
-    private final List<String> mainCommands = Arrays.asList("Статус", "Бенчмарк", "Старт Генерації", "Стоп", "Надати доступ", "❌ Скасувати");
+    private final List<String> mainCommands = Arrays.asList("Статус", "Бенчмарк", "Старт Генерації", "Стоп", "Надати доступ", "Скасувати", "Список/Видалити");
 
     @Autowired
     public MonitoringBot(@Value("${bot.token}") String botToken,
@@ -79,7 +79,7 @@ public class MonitoringBot extends TelegramLongPollingBot {
         }
 
         if (isAdmin && isWaitingForUsername) {
-            if (text.equals("❌ Скасувати")) {
+            if (text.equals("Скасувати")) {
                 isWaitingForUsername = false;
                 sendMenu(chatId, "Дію скасовано.");
                 return;
@@ -115,14 +115,26 @@ public class MonitoringBot extends TelegramLongPollingBot {
                 callIngestion("stop-realtime", chatId);
                 sendMenu(chatId, "🔌 Генератор зупинено.");
                 break;
+            case "Список/Видалити":
+                if (isAdmin) {
+                    handleUserList(chatId);
+                }
+                break;
             case "Надати доступ":
                 if (isAdmin) {
                     isWaitingForUsername = true;
                     sendCancelMenu(chatId, "Введіть Username користувача (без @):");
                 }
                 break;
+            case "Скасувати":
+                isWaitingForUsername = false; // Скидаємо прапорець очікування
+                sendMenu(chatId, "Дію скасовано.");
+                break;
             default:
-                if (!text.equals("❌ Скасувати")) {
+                if (isAdmin && text.startsWith("🗑 ")) {
+                    String userToDelete = text.replace("🗑 ", "").trim();
+                    deleteUser(userToDelete, chatId);
+                } else if (!text.equals("Скасувати")) {
                     sendText(chatId, "Будь ласка, використовуйте кнопки меню.");
                 }
         }
@@ -147,6 +159,7 @@ public class MonitoringBot extends TelegramLongPollingBot {
         if (chatId == adminId) {
             KeyboardRow adminRow = new KeyboardRow();
             adminRow.add(new KeyboardButton("Надати доступ"));
+            adminRow.add(new KeyboardButton("Список/Видалити"));
             keyboard.add(adminRow);
         }
 
@@ -162,7 +175,7 @@ public class MonitoringBot extends TelegramLongPollingBot {
 
         List<KeyboardRow> keyboard = new ArrayList<>();
         KeyboardRow row = new KeyboardRow();
-        row.add(new KeyboardButton("❌ Скасувати"));
+        row.add(new KeyboardButton("Скасувати"));
         keyboard.add(row);
 
         keyboardMarkup.setKeyboard(keyboard);
@@ -225,6 +238,43 @@ public class MonitoringBot extends TelegramLongPollingBot {
             execute(message);
         } catch (TelegramApiException e) {
             System.err.println("Помилка ТГ: " + e.getMessage());
+        }
+    }
+    private void handleUserList(long chatId) {
+        List<BotUser> users = botUserRepository.findAll();
+        if (users.isEmpty()) {
+            sendMenu(chatId, "Список користувачів порожній.");
+            return;
+        }
+
+        SendMessage message = new SendMessage(String.valueOf(chatId), "Оберіть користувача для видалення:");
+        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
+        keyboardMarkup.setResizeKeyboard(true);
+        keyboardMarkup.setOneTimeKeyboard(true);
+
+        List<KeyboardRow> keyboard = new ArrayList<>();
+        for (BotUser user : users) {
+            KeyboardRow row = new KeyboardRow();
+            row.add(new KeyboardButton("🗑 " + user.getUsername()));
+            keyboard.add(row);
+        }
+
+        KeyboardRow cancelRow = new KeyboardRow();
+        cancelRow.add(new KeyboardButton("Скасувати"));
+        keyboard.add(cancelRow);
+
+        keyboardMarkup.setKeyboard(keyboard);
+        message.setReplyMarkup(keyboardMarkup);
+        executeMessage(message);
+    }
+
+    private void deleteUser(String username, long adminChatId) {
+        Optional<BotUser> userOpt = botUserRepository.findByUsernameIgnoreCase(username);
+        if (userOpt.isPresent()) {
+            botUserRepository.delete(userOpt.get());
+            sendMenu(adminChatId, "Користувача @" + username + " видалено.");
+        } else {
+            sendMenu(adminChatId, "Користувача не знайдено.");
         }
     }
 }

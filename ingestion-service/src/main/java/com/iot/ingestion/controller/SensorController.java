@@ -19,21 +19,18 @@ public class SensorController {
     @Value("${iot.routing.key}")
     private String routingKey;
 
-    // Spring сам "впорскне" (Inject) RabbitTemplate сюди
     public SensorController(RabbitTemplate rabbitTemplate) {
         this.rabbitTemplate = rabbitTemplate;
     }
 
     @PostMapping("/data")
     public String receiveData(@RequestBody SensorDataDTO data) {
-        // Додаємо час, якщо датчик його не прислав
         if (data.getTimestamp() == null) {
             data.setTimestamp(LocalDateTime.now());
         }
 
         System.out.println("Відправляю в RabbitMQ: " + data);
 
-        // ВІДПРАВКА: Об'єкт автоматично конвертується в JSON і летить у чергу
         rabbitTemplate.convertAndSend(exchange, routingKey, data);
 
         return "Дані відправлено в чергу!";

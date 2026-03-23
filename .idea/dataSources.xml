@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="DataSourceManagerImpl" format="xml" multifile-model="true">
-    <data-source source="LOCAL" name="iot_db@localhost" uuid="18e4aa8e-104a-43f9-a027-620379389cf7">
+    <data-source source="LOCAL" name="iot_db@localhost [2]" uuid="d9fd4466-ea41-43bc-ad0e-f2bd675dca39">
       <driver-ref>postgresql</driver-ref>
       <synchronize>true</synchronize>
       <jdbc-driver>org.postgresql.Driver</jdbc-driver>

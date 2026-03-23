@@ -52,17 +52,15 @@ public class BenchmarkService {
 
         while (isRealTimeRunning) {
             try {
-                // Випадкові дані для Smart City
-                double t = 20 + random.nextDouble() * 20; // 20-40 градусів
-                double h = 40 + random.nextDouble() * 50; // 40-90% вологість
+                double t = 20 + random.nextDouble() * 20;
+                double h = 40 + random.nextDouble() * 50;
 
                 SensorDataDTO dto = new SensorDataDTO("SENSOR-REALTIME", t, h, LocalDateTime.now());
                 byte[] bytes = objectMapper.writeValueAsBytes(dto);
 
-                // Шлемо в чергу для БД та алертов
                 rabbitTemplate.convertAndSend("sensor.queue", bytes);
 
-                Thread.sleep(5000); // Кожні 2 секунди
+                Thread.sleep(5000);
             } catch (Exception e) {
                 isRealTimeRunning = false;
             }

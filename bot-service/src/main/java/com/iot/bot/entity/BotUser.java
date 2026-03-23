@@ -12,6 +12,7 @@ public class BotUser {
 
     private Long chatId;
 
+    @Column(unique = true)
     private String username;
 
     public BotUser() {}
